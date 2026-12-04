@@ -301,6 +301,10 @@ dialog.lb::backdrop{background:rgba(5,6,8,.93)}
 .form-trust{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.84rem;font-weight:600;color:#3d434d}
 .form-trust li{display:flex;align-items:center;gap:6px}
 .form-trust svg{color:#1b9e4b}
+.tel{display:flex;align-items:stretch}
+.tel .cc{display:flex;align-items:center;padding:0 12px;border:1.5px solid #dadde3;border-right:0;border-radius:12px 0 0 12px;background:#eef0f3;font-weight:700;color:#14161a;font-size:1rem;white-space:nowrap}
+.form .tel input{border-radius:0 12px 12px 0;min-width:0}
+.form .tel input.bad{border-color:#d93025}
 .form-err{grid-column:1/-1;background:#fdecea;color:#a3200f;border-radius:12px;padding:12px 14px;font-weight:600;font-size:.92rem}
 .form-err[hidden]{display:none}
 .form input.bad{border-color:#d93025;background:#fff6f5}

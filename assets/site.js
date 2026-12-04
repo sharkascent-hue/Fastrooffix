@@ -229,9 +229,16 @@
       // Name and phone are a must: block blanks, spaces only and made-up numbers before anything is sent.
       var nameEl = f.elements.name, phoneEl = f.elements.phone, err = f.querySelector('.form-err');
       [nameEl, phoneEl].forEach(function (el) { el.classList.remove('bad'); });
-      var nm = nameEl.value.trim().replace(/\s+/g, ' '), digits = phoneEl.value.replace(/\D/g, '');
+      var nm = nameEl.value.trim().replace(/\s+/g, ' ');
+      // Irish numbers: +353 is fixed, so we want the 9 digits after it (85 123 4567).
+      // Also accept 085 123 4567 or +353 85 123 4567, and 8-digit Dublin landlines (1 234 5678).
+      var digits = phoneEl.value.replace(/\D/g, '');
+      if (digits.indexOf('00353') === 0) digits = digits.slice(5);
+      else if (digits.indexOf('353') === 0 && digits.length > 10) digits = digits.slice(3);
+      if (digits.charAt(0) === '0') digits = digits.slice(1);
+      var okPhone = (digits.length === 9 || (digits.length === 8 && digits.charAt(0) === '1')) && !/^(\d)\1+$/.test(digits);
       var problem = !/[A-Za-z\u00C0-\u024F]{2,}/.test(nm) ? [nameEl, 'Please enter your name.']
-        : (digits.length < 7 || digits.length > 15 || /^(\d)\1+$/.test(digits)) ? [phoneEl, 'Please enter a phone number we can ring you back on, e.g. 085 123 4567.']
+        : !okPhone ? [phoneEl, 'Please enter your 9-digit number after +353, e.g. 85 123 4567.']
         : null;
       if (problem) {
         problem[0].classList.add('bad');
@@ -240,12 +247,16 @@
         return;
       }
       err.hidden = true;
-      nameEl.value = nm; phoneEl.value = phoneEl.value.trim();
+      nameEl.value = nm;
+      var nice = digits.length === 9 ? digits.replace(/^(\d{2})(\d{3})(\d{4})$/, '$1 $2 $3') : digits.replace(/^(\d)(\d{3})(\d{4})$/, '$1 $2 $3');
+      phoneEl.value = nice;
+      var fullPhone = '+353 ' + nice;
       ['gclid', 'utm_source', 'utm_campaign', 'utm_term'].forEach(function (k) { if (f.elements[k]) f.elements[k].value = src[k] || ''; });
       if (f.elements.page) f.elements.page.value = location.href.split('?')[0] + (src.landing && src.landing !== location.pathname ? ' (landed on ' + src.landing + ')' : '');
-      if (f.elements.subject) f.elements.subject.value = 'New lead: ' + nameEl.value + ' - ' + phoneEl.value + ' - ' + f.dataset.site;
+      if (f.elements.subject) f.elements.subject.value = 'New lead: ' + nameEl.value + ' - ' + fullPhone + ' - ' + f.dataset.site;
       var v = new FormData(f), rows = ['Quote request from ' + f.dataset.site], ok = f.querySelector('.form-ok');
       Array.from(v.keys()).forEach(function (k) { if (k !== 'botcheck' && !String(v.get(k)).trim()) v.delete(k); });
+      v.set('phone', fullPhone);
       var btn = f.querySelector('button.btn-primary'), label = btn.innerHTML;
       [['name', 'Name'], ['phone', 'Phone'], ['email', 'Email'], ['area', 'Area'], ['service', 'Service'], ['details', 'Details']]
         .forEach(function (p) { if (v.get(p[0])) rows.push(p[1] + ': ' + v.get(p[0])); });
