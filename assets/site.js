@@ -224,11 +224,21 @@
 
   // Quote form: sends to Web3Forms, then opens the thank-you page. Falls back to WhatsApp if sending fails.
   d.querySelectorAll('form[data-quote]').forEach(function (f) {
+    // The browser checks type="email" before submit fires; show our own message instead of its bubble.
+    var emailIn = f.elements.email;
+    if (emailIn) emailIn.addEventListener('invalid', function (e) {
+      if (f.querySelector(':invalid') !== emailIn) return;
+      e.preventDefault();
+      var err = f.querySelector('.form-err');
+      emailIn.classList.add('bad');
+      err.textContent = 'Please check your email address, or leave it blank.'; err.hidden = false;
+      emailIn.focus();
+    });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       // Name and phone are a must: block blanks, spaces only and made-up numbers before anything is sent.
-      var nameEl = f.elements.name, phoneEl = f.elements.phone, err = f.querySelector('.form-err');
-      [nameEl, phoneEl].forEach(function (el) { el.classList.remove('bad'); });
+      var nameEl = f.elements.name, phoneEl = f.elements.phone, emailEl = f.elements.email, err = f.querySelector('.form-err');
+      [nameEl, phoneEl, emailEl].forEach(function (el) { if (el) el.classList.remove('bad'); });
       var nm = nameEl.value.trim().replace(/\s+/g, ' ');
       // Irish numbers: +353 is fixed, so we want the 9 digits after it (85 123 4567).
       // Also accept 085 123 4567 or +353 85 123 4567, and 8-digit Dublin landlines (1 234 5678).
@@ -237,8 +247,11 @@
       else if (digits.indexOf('353') === 0 && digits.length > 10) digits = digits.slice(3);
       if (digits.charAt(0) === '0') digits = digits.slice(1);
       var okPhone = (digits.length === 9 || (digits.length === 8 && digits.charAt(0) === '1')) && !/^(\d)\1+$/.test(digits);
+      // Email is optional: blank is fine, but if given it has to look like a real address.
+      var em = emailEl ? emailEl.value.trim() : '';
       var problem = !/[A-Za-z\u00C0-\u024F]{2,}/.test(nm) ? [nameEl, 'Please enter your name.']
         : !okPhone ? [phoneEl, 'Please enter your 9-digit number after +353, e.g. 85 123 4567.']
+        : em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) ? [emailEl, 'Please check your email address, or leave it blank.']
         : null;
       if (problem) {
         problem[0].classList.add('bad');
@@ -248,6 +261,7 @@
       }
       err.hidden = true;
       nameEl.value = nm;
+      if (emailEl) emailEl.value = em;
       var nice = digits.length === 9 ? digits.replace(/^(\d{2})(\d{3})(\d{4})$/, '$1 $2 $3') : digits.replace(/^(\d)(\d{3})(\d{4})$/, '$1 $2 $3');
       phoneEl.value = nice;
       var fullPhone = '+353 ' + nice;
