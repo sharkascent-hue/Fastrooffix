@@ -483,3 +483,5 @@ footer{background:var(--dark-deep);color:#fff;padding:76px 0 22px;font-size:.94r
   .qd,.qd::backdrop,.qtab,.mbar{transition:none}
   *{transition-duration:.01ms!important}
 }
+/* phones: one field per row so the +353 number and the service list are never cut off */
+@media (max-width:520px){.form{grid-template-columns:1fr}}
